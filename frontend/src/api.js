@@ -1,0 +1,33 @@
+const API = import.meta.env.VITE_API_URL // empty means fake data
+const wait = () => new Promise((done) => setTimeout(done, 800))
+
+async function send(path, options) {
+  const res = await fetch(API + path, options)
+  if (!res.ok) throw new Error('Server error ' + res.status)
+  return res.json()
+}
+
+export async function uploadPdf(file) {
+  if (!API) {
+    await wait()
+    return { filename: file.name }
+  }
+  const body = new FormData()
+  body.append('file', file)
+  return send('/upload', { method: 'POST', body })
+}
+
+export async function askQuestion(question) {
+  if (!API) {
+    await wait()
+    return {
+      answer: `This is a fake answer to: "${question}"`,
+      sources: [{ file: 'notes.pdf', page: 1 }],
+    }
+  }
+  return send('/ask', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }),
+  })
+}

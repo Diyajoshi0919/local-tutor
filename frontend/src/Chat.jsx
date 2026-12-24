@@ -1,0 +1,51 @@
+import { useState } from 'react'
+import { SendHorizontal } from 'lucide-react'
+import { askQuestion } from './api'
+
+export default function Chat({ messages, setMessages }) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const add = (message) => setMessages((old) => [...old, message])
+
+  async function handleSend(e) {
+    e.preventDefault()
+    const question = text.trim()
+    if (!question || busy) return
+    add({ mine: true, text: question })
+    setText('')
+    setBusy(true)
+    try {
+      const data = await askQuestion(question)
+      add({ text: data.answer, sources: data.sources })
+    } catch {
+      add({ text: 'I could not reach the server. Please try again.' })
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col p-4 md:px-12">
+      <h1 className="text-center text-lg font-semibold">Ask your notes</h1>
+
+      <div className="flex-1 space-y-3 overflow-y-auto py-4">
+        {messages.map((m, i) => (
+          <div key={i} className={`w-fit max-w-[80%] rounded-2xl p-3 ${m.mine ? 'ml-auto bg-violet-200' : 'bg-white'}`}>
+            {m.text}
+            {m.sources?.map((s, n) => (
+              <div key={n} className="mt-1 text-xs text-gray-500">{s.file}, page {s.page}</div>
+            ))}
+          </div>
+        ))}
+        {busy && <p className="text-sm text-gray-500">Thinking...</p>}
+      </div>
+
+      <form onSubmit={handleSend} className="flex gap-2">
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your question" className="min-w-0 flex-1 rounded-full bg-white px-4 py-3" />
+        <button aria-label="Send" disabled={busy} className="rounded-full bg-violet-600 p-3 text-white disabled:opacity-50">
+          <SendHorizontal size={20} />
+        </button>
+      </form>
+    </div>
+  )
+}
