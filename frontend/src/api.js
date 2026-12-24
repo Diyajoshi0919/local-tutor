@@ -31,3 +31,14 @@ export async function askQuestion(question) {
     body: JSON.stringify({ question }),
   })
 }
+export async function importNotes(type, content) {
+  if (!API) {
+    await wait()
+    return { filename: type === 'url' ? 'Web page' : 'Pasted text' }
+  }
+  return send('/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type, content }),
+  })
+}
