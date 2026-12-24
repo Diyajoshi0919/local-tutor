@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { SendHorizontal } from 'lucide-react'
 import { askQuestion } from './api'
-
+const styles = [
+  { id: 'simple', label: 'Explain simply' },
+  { id: 'hints', label: 'Hints only' },
+  { id: 'exam', label: 'Exam style' },
+]
 export default function Chat({ messages, setMessages }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-
+const [style, setStyle] = useState('simple')
   const add = (message) => setMessages((old) => [...old, message])
 
   async function handleSend(e) {
@@ -16,7 +20,7 @@ export default function Chat({ messages, setMessages }) {
     setText('')
     setBusy(true)
     try {
-      const data = await askQuestion(question)
+      const data = await askQuestion(question, style)
       add({ text: data.answer, sources: data.sources })
     } catch {
       add({ text: 'I could not reach the server. Please try again.' })
@@ -39,7 +43,13 @@ export default function Chat({ messages, setMessages }) {
         ))}
         {busy && <p className="text-sm text-gray-500">Thinking...</p>}
       </div>
-
+      <div className="mb-3 flex flex-wrap gap-2">
+  {styles.map((s) => (
+    <button key={s.id} onClick={() => setStyle(s.id)} aria-pressed={style === s.id} className={`rounded-full border px-4 py-1 text-sm ${style === s.id ? 'border-violet-600 bg-violet-600 text-white' : 'border-violet-200 bg-white text-gray-600'}`}>
+      {s.label}
+    </button>
+  ))}
+</div>
       <form onSubmit={handleSend} className="flex gap-2">
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your question" className="min-w-0 flex-1 rounded-full bg-white px-4 py-3" />
         <button aria-label="Send" disabled={busy} className="rounded-full bg-violet-600 p-3 text-white disabled:opacity-50">

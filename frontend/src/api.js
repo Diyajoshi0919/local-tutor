@@ -17,20 +17,21 @@ export async function uploadPdf(file) {
   return send('/upload', { method: 'POST', body })
 }
 
-export async function askQuestion(question) {
+export async function askQuestion(question, style) {
   if (!API) {
     await wait()
     return {
-      answer: `This is a fake answer to: "${question}"`,
+      answer: `Fake ${style} answer to: "${question}"`,
       sources: [{ file: 'notes.pdf', page: 1 }],
     }
   }
   return send('/ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, style }),
   })
 }
+  
 export async function importNotes(type, content) {
   if (!API) {
     await wait()
