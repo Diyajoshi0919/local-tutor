@@ -1,33 +1,43 @@
 import { useState } from 'react'
-import { House, Sparkles } from 'lucide-react'
+import { House, BookOpen, ListChecks, MessageCircle, ChartColumn, CalendarDays } from 'lucide-react'
 import Upload from './Upload'
 import Chat from './Chat'
-
+import Syllabus from './Syllabus'
+import Practice from './Practice'
+import Progress from './Progress'
+import Revision from './Revision'
 const links = [
   { id: 'home', label: 'Home', Icon: House },
-  { id: 'chat', label: 'Chat', Icon: Sparkles },
+  { id: 'syllabus', label: 'Syllabus', Icon: BookOpen },
+  { id: 'practice', label: 'Practice', Icon: ListChecks },
+  { id: 'chat', label: 'Chat', Icon: MessageCircle },
+  { id: 'progress', label: 'Progress', Icon: ChartColumn },
+  { id: 'revision', label: 'Revision', Icon: CalendarDays },
 ]
 
 export default function App() {
   const [page, setPage] = useState('home')
   const [messages, setMessages] = useState([{ text: 'Hi! Ask me anything from your notes.' }])
 
+  let screen = <p className="p-8 text-gray-500">This screen is coming soon.</p>
+  if (page === 'home') screen = <Upload onAsk={() => setPage('chat')} />
+  if (page === 'chat') screen = <Chat messages={messages} setMessages={setMessages} />
+if (page === 'syllabus') screen = <Syllabus />
+  if (page === 'practice') screen = <Practice />
+  if (page === 'progress') screen = <Progress />
+  if (page === 'revision') screen = <Revision />
   return (
     <main className="flex h-dvh flex-col bg-linear-to-br from-sky-200 via-orange-50 to-green-100 md:flex-row">
-      <nav className="order-last flex justify-around bg-white p-3 md:order-first md:w-48 md:flex-col md:justify-start md:gap-2">
+      <nav className="order-last flex justify-around bg-white p-2 md:order-first md:w-52 md:flex-col md:justify-start md:gap-2 md:p-4">
         {links.map(({ id, label, Icon }) => (
-          <button key={id} onClick={() => setPage(id)} className={`flex items-center gap-2 rounded-full px-5 py-2 ${page === id ? 'bg-violet-600 text-white' : 'text-gray-600'}`}>
+          <button key={id} onClick={() => setPage(id)} className={`flex flex-col items-center gap-1 rounded-2xl p-2 text-[11px] md:flex-row md:gap-3 md:px-4 md:text-base ${page === id ? 'bg-violet-600 text-white' : 'text-gray-600'}`}>
             <Icon size={20} /> {label}
           </button>
         ))}
       </nav>
 
       <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col">
-        {page === 'home' ? (
-          <Upload onAsk={() => setPage('chat')} />
-        ) : (
-          <Chat messages={messages} setMessages={setMessages} />
-        )}
+        {screen}
       </div>
     </main>
   )
