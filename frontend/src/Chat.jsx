@@ -30,8 +30,12 @@ const [style, setStyle] = useState('simple')
 
   return (
     <div className="flex min-h-0 flex-1 flex-col p-4 md:px-12">
-      <h1 className="text-center text-lg font-semibold">Ask your notes</h1>
-
+     <div className="flex items-center justify-between gap-3 border-b border-violet-100 pb-3">
+  <h1 className="text-lg font-semibold">Ask your notes</h1>
+  <button onClick={() => setMessages([{ text: 'Hi! Ask me anything from your notes.' }])} disabled={busy} className="rounded-full border border-violet-200 bg-white px-4 py-1 text-sm text-gray-600 hover:border-violet-600 hover:text-violet-700 disabled:opacity-50">
+    Clear chat
+  </button>
+</div>
       <div className="flex-1 space-y-3 overflow-y-auto py-4">
         {messages.map((m, i) => (
           <div key={i} className={`w-fit max-w-[80%] rounded-2xl p-3 ${m.mine ? 'ml-auto bg-violet-200' : 'bg-white'}`}>
