@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { House, BookOpen, ListChecks, MessageCircle, ChartColumn, CalendarDays,GraduationCap } from 'lucide-react'
 import Upload from './Upload'
 import Chat from './Chat'
@@ -17,7 +17,14 @@ const links = [
 
 export default function App() {
   const [page, setPage] = useState('home')
-  const [messages, setMessages] = useState([{ text: 'Hi! Ask me anything from your notes.' }])
+  const [messages, setMessages] = useState(() => {
+  const saved = localStorage.getItem('chat')
+  return saved ? JSON.parse(saved) : [{ text: 'Hi! Ask me anything from your notes.' }]
+})
+
+useEffect(() => {
+  localStorage.setItem('chat', JSON.stringify(messages))
+}, [messages])
 
   let screen = <p className="p-8 text-gray-500">This screen is coming soon.</p>
   if (page === 'home') screen = <Upload onAsk={() => setPage('chat')} />
