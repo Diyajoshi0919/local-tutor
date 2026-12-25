@@ -22,7 +22,7 @@ export async function askQuestion(question, style) {
     await wait()
     return {
       answer: `Fake ${style} answer to: "${question}"`,
-      sources: [{ file: 'notes.pdf', page: 1 }],
+      sources: [{ file: 'notes.pdf', page: 1, text: 'Sample text from your notes. The real paragraph will appear here.' }],
     }
   }
   return send('/ask', {

@@ -36,9 +36,12 @@ const [style, setStyle] = useState('simple')
         {messages.map((m, i) => (
           <div key={i} className={`w-fit max-w-[80%] rounded-2xl p-3 ${m.mine ? 'ml-auto bg-violet-200' : 'bg-white'}`}>
             {m.text}
-            {m.sources?.map((s, n) => (
-              <div key={n} className="mt-1 text-xs text-gray-500">{s.file}, page {s.page}</div>
-            ))}
+           {m.sources?.map((s, n) => (
+  <details key={n} className="mt-2 text-xs">
+    <summary className="cursor-pointer text-violet-700">{s.file}, page {s.page}</summary>
+    <p className="mt-1 rounded-xl bg-violet-50 p-3 text-gray-600">{s.text}</p>
+  </details>
+))}
           </div>
         ))}
         {busy && <p className="text-sm text-gray-500">Thinking...</p>}
