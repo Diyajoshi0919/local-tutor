@@ -4,7 +4,7 @@ const units = [
   { name: 'System Design', topics: ['Basics', 'Caching'] },
 ]
 
-export default function Syllabus() {
+export default function Syllabus({ onPick }) {
   return (
     <div className="flex-1 space-y-4 overflow-y-auto p-6 md:p-12">
       <h1 className="text-2xl font-semibold">Your syllabus</h1>
@@ -14,7 +14,9 @@ export default function Syllabus() {
           <summary className="cursor-pointer text-lg font-semibold">{unit.name}</summary>
           <ul className="mt-3 space-y-2">
             {unit.topics.map((topic) => (
-              <li key={topic} className="rounded-xl bg-violet-50 px-4 py-2">{topic}</li>
+            <li key={topic}>
+  <button onClick={() => onPick(topic)} className="w-full rounded-xl bg-violet-50 px-4 py-2 text-left hover:bg-violet-100">{topic}</button>
+</li>
             ))}
           </ul>
         </details>

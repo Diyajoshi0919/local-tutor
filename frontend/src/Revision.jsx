@@ -10,11 +10,13 @@ export default function Revision() {
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const card = cards[index]
-
-  function nextCard() {
-    setIndex((index + 1) % cards.length)
-    setFlipped(false)
-  }
+  const [due, setDue] = useState({})
+  const [last, setLast] = useState('')
+  function rate(when) {
+  setDue({ ...due, [card.q]: when })
+  setIndex((index + 1) % cards.length)
+  setFlipped(false)
+}
 
   return (
     <div className="flex-1 space-y-4 overflow-y-auto p-6 md:p-12">
@@ -24,13 +26,19 @@ export default function Revision() {
         {flipped ? card.a : card.q}
         <span className="mt-4 block text-sm text-gray-500">Tap to flip</span>
       </button>
-      <button onClick={nextCard} className="rounded-full bg-violet-600 px-5 py-2 text-white">Next card</button>
+      <div className="flex flex-wrap gap-2">
+  {[['Again', 'Today'], ['Good', 'In 3 days'], ['Easy', 'In 1 week']].map(([label, when]) => (
+    <button key={label} onClick={() => { setLast(label); rate(when) }} className={`rounded-full border px-5 py-2 ${last === label ? 'border-violet-600 bg-violet-600 text-white' : 'border-violet-200 bg-white'}`}>
+      {label}
+    </button>
+  ))}
+</div>
 
       <h2 className="pt-4 text-lg font-semibold">Schedule</h2>
       {cards.map((c) => (
         <div key={c.q} className="flex justify-between gap-4 rounded-2xl bg-white px-4 py-3">
           <span>{c.q}</span>
-          <span className="shrink-0 text-violet-700">{c.due}</span>
+      <span className="shrink-0 text-violet-700">{due[c.q] || c.due}</span>
         </div>
       ))}
     </div>

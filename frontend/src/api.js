@@ -43,3 +43,14 @@ export async function importNotes(type, content) {
     body: JSON.stringify({ type, content }),
   })
 }
+export async function gradeAnswer(topic, answer) {
+  if (!API) {
+    await wait()
+    return { score: 70, feedback: `Sample feedback on ${topic}: good start, now add an example.` }
+  }
+  return send('/grade', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic, answer }),
+  })
+}

@@ -17,6 +17,7 @@ const links = [
 
 export default function App() {
   const [page, setPage] = useState('home')
+  const [topic, setTopic] = useState('Searching')
   const [messages, setMessages] = useState(() => {
   const saved = localStorage.getItem('chat')
   return saved ? JSON.parse(saved) : [{ text: 'Hi! Ask me anything from your notes.' }]
@@ -29,8 +30,8 @@ useEffect(() => {
   let screen = <p className="p-8 text-gray-500">This screen is coming soon.</p>
   if (page === 'home') screen = <Upload onAsk={() => setPage('chat')} />
   if (page === 'chat') screen = <Chat messages={messages} setMessages={setMessages} />
-if (page === 'syllabus') screen = <Syllabus />
-  if (page === 'practice') screen = <Practice />
+if (page === 'syllabus') screen = <Syllabus onPick={(t) => { setTopic(t); setPage('practice') }} />
+if (page === 'practice') screen = <Practice topic={topic} />
   if (page === 'progress') screen = <Progress />
   if (page === 'revision') screen = <Revision />
   return (
