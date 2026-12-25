@@ -21,7 +21,17 @@ const [style, setStyle] = useState('simple')
     setBusy(true)
     try {
       const data = await askQuestion(question, style)
-      add({ text: data.answer, sources: data.sources })
+    const id = Date.now()
+add({ id, text: '' })
+setBusy(false)
+
+const words = data.answer.split(' ')
+for (let i = 1; i <= words.length; i++) {
+  const text = words.slice(0, i).join(' ')
+  const sources = i === words.length ? data.sources : undefined
+  setMessages((old) => old.map((m) => (m.id === id ? { ...m, text, sources } : m)))
+  await new Promise((done) => setTimeout(done, 80))
+}
     } catch {
       add({ text: 'I could not reach the server. Please try again.' })
     }
