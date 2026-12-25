@@ -1,19 +1,16 @@
 import { useState } from 'react'
-
-const cards = [
-  { q: 'What does RAG do?', a: 'It finds useful parts of your notes, then answers from them.', due: 'Today' },
-  { q: 'What is a chunk?', a: 'A small piece of a document.', due: 'Tomorrow' },
-  { q: 'What is an embedding?', a: 'Text turned into numbers that capture meaning.', due: 'In 3 days' },
-]
+import { cards } from './cards'
 
 export default function Revision() {
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const card = cards[index]
-  const [due, setDue] = useState({})
+ const [due, setDue] = useState(() => JSON.parse(localStorage.getItem('due')) || {})
   const [last, setLast] = useState('')
   function rate(when) {
-  setDue({ ...due, [card.q]: when })
+  const updated = { ...due, [card.q]: when }
+  setDue(updated)
+  localStorage.setItem('due', JSON.stringify(updated))
   setIndex((index + 1) % cards.length)
   setFlipped(false)
 }

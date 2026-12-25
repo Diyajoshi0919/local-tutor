@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Paperclip, ArrowUp, ListChecks, CalendarDays, ChartColumn } from 'lucide-react'
 import { uploadPdf, importNotes } from './api'
-
+import { cards } from './cards'
 const today = [
   { page: 'practice', Icon: ListChecks, title: 'Practice', note: '1 question ready' },
   { page: 'revision', Icon: CalendarDays, title: 'Revise', note: '1 card due today' },
@@ -34,7 +34,8 @@ export default function Upload({ onGo }) {
     const type = /^https?:\/\/\S+$/.test(value) ? 'url' : 'text'
     add(() => importNotes(type, value))
   }
-
+  const due = JSON.parse(localStorage.getItem('due')) || {}
+const count = cards.filter((c) => (due[c.q] || c.due) === 'Today').length
   return (
     <div className="flex-1 overflow-y-auto p-6 md:p-12">
       <h1 className="text-3xl font-semibold tracking-tight">What are we studying today?</h1>
@@ -59,7 +60,7 @@ export default function Upload({ onGo }) {
           <button key={page} onClick={() => onGo(page)} className="rounded-2xl border border-violet-100 bg-white p-4 text-left hover:border-violet-400">
             <Icon className="text-violet-600" />
             <p className="mt-3 font-semibold">{title}</p>
-            <p className="text-sm text-gray-500">{note}</p>
+            <p className="text-sm text-gray-500">{page === 'revision' ? `${count} due today` : note}</p>
           </button>
         ))}
       </div>
