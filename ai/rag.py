@@ -3,7 +3,7 @@ from ai.ingestion import ingest_pdf, ingest_text  # noqa: F401  (used by the bac
 from ai.search import semantic_search
 
 
-def ask(question, doc_id=None, style="simple", top_k=3):
+def ask(question, doc_id=None, style="simple", top_k=5):
 
     # Step 1: Retrieve relevant chunks (from one document, or all of them)
     chunks = semantic_search(question, top_k, doc_id)

@@ -20,7 +20,7 @@ def ingest_pdf(pdf_path, doc_id=None):
     # Step 2: Process each page
     for page_number, page in enumerate(reader.pages, start=1):
 
-        text = page.extract_text() or ""
+        text = " ".join((page.extract_text() or "").split())
 
         if not text.strip():
             continue
