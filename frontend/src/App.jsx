@@ -18,18 +18,37 @@ const links = [
 export default function App() {
   const [page, setPage] = useState('home')
   const [topic, setTopic] = useState('Searching')
-  const [messages, setMessages] = useState(() => {
-  const saved = localStorage.getItem('chat')
-  return saved ? JSON.parse(saved) : [{ text: 'Hi! Ask me anything from your notes.' }]
+  const welcome = [{ text: 'Hi! Ask me anything from your notes.' }]
+
+const [chats, setChats] = useState(() => {
+  const saved = localStorage.getItem('chats')
+  if (saved) return JSON.parse(saved)
+  const old = localStorage.getItem('chat')
+  return [{ id: 1, messages: old ? JSON.parse(old) : welcome }]
 })
+const [chatId, setChatId] = useState(1)
+const messages = chats.find((c) => c.id === chatId).messages
 
+function setMessages(change) {
+  setChats((all) => all.map((c) => {
+    if (c.id !== chatId) return c
+    const next = typeof change === 'function' ? change(c.messages) : change
+    return { ...c, messages: next }
+  }))
+}
+
+
+function newChat() {
+  const id = Date.now()
+  setChats([...chats, { id, messages: welcome }])
+  setChatId(id)
+}
 useEffect(() => {
-  localStorage.setItem('chat', JSON.stringify(messages))
-}, [messages])
-
+  localStorage.setItem('chats', JSON.stringify(chats))
+}, [chats])
   let screen = <p className="p-8 text-gray-500">This screen is coming soon.</p>
-  if (page === 'home') screen = <Upload onAsk={() => setPage('chat')} />
-  if (page === 'chat') screen = <Chat messages={messages} setMessages={setMessages} />
+if (page === 'home') screen = <Upload onGo={setPage} />
+ if (page === 'chat') screen = <Chat messages={messages} setMessages={setMessages} chats={chats} chatId={chatId} onOpen={setChatId} onNew={newChat} />
 if (page === 'syllabus') screen = <Syllabus onPick={(t) => { setTopic(t); setPage('practice') }} />
 if (page === 'practice') screen = <Practice topic={topic} />
   if (page === 'progress') screen = <Progress />
