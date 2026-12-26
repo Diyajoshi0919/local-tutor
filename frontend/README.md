@@ -1,16 +1,49 @@
-# React + Vite
+# Local Tutor: Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The web interface for Local Tutor, an offline AI study helper built by a team of three.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Screen | What you can do | Data |
+|---|---|---|
+| Home | Add notes and see today's tasks | PDF upload uses the backend |
+| Chat | Ask questions, pick a tutor style, view sources and past chats | Uses the backend |
+| Syllabus | Add units and topics, open a topic to practise | Saved in the browser |
+| Practice | Answer a question, see a hint and feedback | Sample |
+| Progress | See scores and what to revise next | Sample |
+| Revision | Flip and rate flashcards | Sample cards, ratings saved in the browser |
 
-## React Compiler
+## Tech stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+React, Vite, Tailwind CSS, Lucide icons
 
-## Expanding the ESLint configuration
+## Getting started
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+You need Node.js 22.12 or newer. From the `frontend` folder:
+
+```bash
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173.
+
+To connect the backend, create a file named `.env.local` in this folder and restart the app:
+
+```
+VITE_API_URL=http://localhost:8000
+```
+
+Without this file, the app uses sample replies.
+
+## Project structure
+
+- `src/App.jsx`: menu and screen switching
+- `src/api.js`: all requests to the backend
+- `src/*.jsx`: one file for each screen
+
+## Current limitations
+
+- AI answers are placeholders until the AI code is joined to the backend.
+- Pasted text, links and answer grading are not connected yet.
+- Tutor styles are sent to the backend but not used yet.
