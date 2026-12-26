@@ -73,7 +73,7 @@ export default function Chat({ messages, setMessages, chats, chatId, onOpen, onN
             {m.text}
             {m.sources?.map((s, n) => (
               <details key={n} className="mt-2 text-xs">
-                <summary className="cursor-pointer text-violet-700">{s.file}, page {s.page}</summary>
+                <summary className="cursor-pointer text-violet-700">{s.file || 'Your notes'}, page {s.page}</summary>
                 <p className="mt-1 rounded-xl bg-violet-50 p-3 text-gray-600">{s.text}</p>
               </details>
             ))}

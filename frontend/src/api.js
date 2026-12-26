@@ -1,4 +1,5 @@
 const API = import.meta.env.VITE_API_URL // empty means fake data
+const NOT_READY = true // /import and /grade are not in the backend yet
 const wait = () => new Promise((done) => setTimeout(done, 800))
 
 async function send(path, options) {
@@ -33,7 +34,7 @@ export async function askQuestion(question, style) {
 }
   
 export async function importNotes(type, content) {
-  if (!API) {
+  if (!API || NOT_READY) {
     await wait()
     return { filename: type === 'url' ? 'Web page' : 'Pasted text' }
   }
@@ -44,7 +45,7 @@ export async function importNotes(type, content) {
   })
 }
 export async function gradeAnswer(topic, answer) {
-  if (!API) {
+if (!API || NOT_READY) {
     await wait()
     return { score: 70, feedback: `Sample feedback on ${topic}: good start, now add an example.` }
   }
