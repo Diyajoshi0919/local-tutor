@@ -55,7 +55,7 @@ if (page === 'practice') screen = <Practice topic={topic} />
   if (page === 'revision') screen = <Revision />
   return (
     <main className="flex h-dvh flex-col bg-linear-to-br from-sky-200 via-orange-50 to-green-100 md:flex-row">
-      <nav className="order-last flex justify-around bg-white p-2 md:order-first md:w-52 md:flex-col md:justify-start md:gap-2 md:p-4">
+      <nav className="order-last flex bg-white p-1 md:order-first md:w-52 md:flex-col md:gap-2 md:p-4">
        <div className="mb-4 hidden items-center gap-3 px-2 py-2 md:flex">
   <span className="rounded-xl bg-violet-600 p-2 text-white">
     <GraduationCap size={22} />
@@ -63,14 +63,14 @@ if (page === 'practice') screen = <Practice topic={topic} />
   <span className="text-xl font-bold tracking-tight text-gray-900">Local Tutor</span>
 </div>
         {links.map(({ id, label, Icon }) => (
-          <button key={id} onClick={() => setPage(id)} className={`flex flex-col items-center gap-1 rounded-2xl p-2 text-[11px] md:flex-row md:gap-3 md:px-4 md:text-base ${page === id ? 'bg-violet-600 text-white' : 'text-gray-600'}`}>
+          <button key={id} onClick={() => setPage(id)} className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-[11px] md:flex-none md:flex-row md:gap-3 md:px-4 md:text-base ${page === id ? 'bg-violet-600 text-white' : 'text-gray-600'}`}>
             <Icon size={20} /> {label}
           </button>
         ))}
         
       </nav>
 
-      <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col">
+     <div className="mx-auto flex min-h-0 w-full min-w-0 max-w-4xl flex-1 flex-col">
         {screen}
       </div>
     </main>

@@ -19,7 +19,7 @@ export default function Progress({ onPractise }) {
         <span className="rounded-2xl bg-violet-600 p-4 text-white">
           <Target size={32} />
         </span>
-        <div className="min-w-48 flex-1">
+       <div className="w-full md:w-auto md:min-w-48 md:flex-1">
           <p className="text-sm font-medium text-violet-600">Revise next</p>
           <p className="text-2xl font-bold">{weakest.name}</p>
           <div className="mt-2 h-2 rounded-full bg-violet-100">

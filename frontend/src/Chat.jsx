@@ -40,18 +40,18 @@ export default function Chat({ messages, setMessages, chats, chatId, onOpen, onN
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col p-4 md:px-12">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col p-4 md:px-12">
       {/* Header */}
-      <div className="flex items-center gap-2 border-b border-violet-100 pb-3">
-        <h1 className="mr-auto text-lg font-semibold">Ask your notes</h1>
+      <div className="flex items-center gap-1 border-b border-violet-100 pb-3 md:gap-2">
+        <h1 className="mr-auto text-base font-semibold md:text-lg">Ask your notes</h1>
         <button onClick={() => setOpen(!open)} aria-label="Chat history" className="rounded-full p-2 text-gray-600 hover:bg-white">
           <History size={20} />
         </button>
         <button onClick={() => setMessages([{ text: 'Hi! Ask me anything from your notes.' }])} disabled={busy} aria-label="Clear chat" className="rounded-full p-2 text-gray-600 hover:bg-white disabled:opacity-50">
           <Trash2 size={20} />
         </button>
-        <button onClick={() => { onNew(); setOpen(false) }} disabled={busy} className="flex items-center gap-1 rounded-full bg-violet-600 px-4 py-2 text-sm text-white disabled:opacity-50">
-          <Plus size={16} /> New chat
+        <button onClick={() => { onNew(); setOpen(false) }} disabled={busy} aria-label="New chat" className="flex items-center gap-1 rounded-full bg-violet-600 p-2 text-sm text-white disabled:opacity-50 sm:px-4">
+          <Plus size={18} /> <span className="hidden sm:inline">New chat</span>
         </button>
       </div>
 
@@ -67,9 +67,9 @@ export default function Chat({ messages, setMessages, chats, chatId, onOpen, onN
       )}
 
       {/* Messages */}
-      <div className="flex-1 space-y-3 overflow-y-auto py-4">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto py-4">
         {messages.map((m, i) => (
-          <div key={i} className={`w-fit max-w-[80%] rounded-2xl p-3 ${m.mine ? 'ml-auto bg-violet-200' : 'bg-white'}`}>
+          <div key={i} className={`w-fit max-w-[85%] rounded-2xl p-3 wrap-anywhere md:max-w-[80%] ${m.mine ? 'ml-auto bg-violet-200' : 'bg-white'}`}>
             {m.text}
             {m.sources?.map((s, n) => (
               <details key={n} className="mt-2 text-xs">
@@ -83,9 +83,9 @@ export default function Chat({ messages, setMessages, chats, chatId, onOpen, onN
       </div>
 
       {/* Tutor styles */}
-      <div className="mb-3 flex flex-wrap gap-2">
+      <div className="mb-3 flex flex-wrap gap-1 md:gap-2">
         {styles.map((s) => (
-          <button key={s.id} onClick={() => setStyle(s.id)} aria-pressed={style === s.id} className={`rounded-full border px-4 py-1 text-sm ${style === s.id ? 'border-violet-600 bg-violet-600 text-white' : 'border-violet-200 bg-white text-gray-600'}`}>
+          <button key={s.id} onClick={() => setStyle(s.id)} aria-pressed={style === s.id} className={`rounded-full border px-3 py-1 text-xs md:px-4 md:text-sm ${style === s.id ? 'border-violet-600 bg-violet-600 text-white' : 'border-violet-200 bg-white text-gray-600'}`}>
             {s.label}
           </button>
         ))}
