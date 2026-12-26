@@ -1,9 +1,9 @@
-
 import ollama
 
-client = ollama.Client(
-    host="http://172.25.160.1:11434"
-)
+# Uses Ollama on this laptop. If Ollama runs elsewhere (WSL, Docker),
+# set the OLLAMA_HOST environment variable instead of editing this file.
+client = ollama.Client()
+
 
 def generate_embedding(text):
 

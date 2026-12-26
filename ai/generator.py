@@ -1,11 +1,20 @@
 
 from ai.embeddings import client
 
-def generate_answer(question, retrieved_chunks):
+NOT_FOUND = "Not found in your notes"
+
+STYLES = {
+    "simple": "Explain in simple words, as if to a beginner.",
+    "hints": "Do not give the full answer. Give two or three hints that help the student work it out.",
+    "exam": "Write an exam-style answer: a definition first, then the key points as a numbered list.",
+}
+
+
+def generate_answer(question, retrieved_chunks, style="simple"):
 
     # Check whether relevant information was retrieved
     if not retrieved_chunks:
-        return "I could not find relevant information in your study material."
+        return NOT_FOUND
 
     # Combine retrieved chunks into context
     context = "\n\n".join(
@@ -20,8 +29,9 @@ def generate_answer(question, retrieved_chunks):
     information provided in the context below.
 
     If the answer is not available in the context,
-    clearly say that you could not find the answer
-    in the provided study material.
+    reply with exactly: {NOT_FOUND}
+
+    {STYLES.get(style, STYLES["simple"])}
 
     Context:
     {context}

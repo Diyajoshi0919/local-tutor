@@ -1,8 +1,8 @@
-from ai.rag import answer_question
+from ai.rag import ask
 
 question = "Why were synthetic overlapping images created?"
 
-result = answer_question(question)
+result = ask(question)
 
 print("\nQuestion:", question)
 

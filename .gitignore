@@ -235,3 +235,6 @@ chroma_db/
 
 # Environment variables
 .env
+# Backend data
+backend/uploads/
+backend/tutor.db

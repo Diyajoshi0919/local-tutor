@@ -1,27 +1,25 @@
+from ai.generator import NOT_FOUND, generate_answer
+from ai.ingestion import ingest_pdf, ingest_text  # noqa: F401  (used by the backend)
 from ai.search import semantic_search
-from ai.generator import generate_answer
 
-def answer_question(question, top_k=3):
 
-    # Step 1: Retrieve relevant chunks
-    retrieved_chunks = semantic_search(question, top_k)
+def ask(question, doc_id=None, style="simple", top_k=3):
 
-    # Step 2: Generate answer using retrieved chunks
-    answer = generate_answer(question, retrieved_chunks)
+    # Step 1: Retrieve relevant chunks (from one document, or all of them)
+    chunks = semantic_search(question, top_k, doc_id)
+    if not chunks:
+        return {"answer": NOT_FOUND, "sources": []}
 
-    # Step 3: Collect source document and page numbers
-    sources = []
-    for chunk in retrieved_chunks:
-        metadata = chunk.get("metadata", {})
-        source = {
-            "doc_id": metadata.get("doc_id"),
-            "page": metadata.get("page")
-        }
-        if source not in sources:
-            sources.append(source)
+    # Step 2: Generate the answer in the chosen style
+    answer = generate_answer(question, chunks, style)
+    if NOT_FOUND.lower() in answer.lower()[:80]:
+        return {"answer": NOT_FOUND, "sources": []}
 
-    # Step 4: Return answer and sources
-    return {
-        "answer": answer,
-        "sources": sources
-    }
+    # Step 3: One source per page, with its text
+    sources = {}
+    for chunk in chunks:
+        meta = chunk["metadata"]
+        key = (meta.get("doc_id"), meta.get("page"))
+        sources.setdefault(key, {"doc_id": key[0], "page": key[1], "text": chunk["text"]})
+
+    return {"answer": answer, "sources": list(sources.values())}

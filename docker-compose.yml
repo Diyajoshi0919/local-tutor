@@ -1,0 +1,17 @@
+# Ollama runs on your laptop; the backend runs in Docker.
+services:
+  backend:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      OLLAMA_HOST: http://host.docker.internal:11434
+      TUTOR_DATA_DIR: /data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - tutor-data:/data
+      - tutor-chroma:/app/chroma_db
+volumes:
+  tutor-data:
+  tutor-chroma:

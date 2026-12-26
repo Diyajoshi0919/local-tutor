@@ -2,13 +2,14 @@ from ai.embeddings import generate_embedding
 from ai.vector_db import collection
 
 
-def semantic_search(question, top_k=3):
+def semantic_search(question, top_k=3, doc_id=None):
     #generate embeddings for the question
     question_embedding = generate_embedding(question)
     #search in the database for the most relevant chunks
     results = collection.query(
         query_embeddings=[question_embedding],
         n_results=top_k,
+        where={"doc_id": doc_id} if doc_id else None,
         include=["documents", "metadatas", "distances"]
     )
     #retrieve the relevant chunks from the results

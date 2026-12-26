@@ -49,3 +49,12 @@ def ingest_pdf(pdf_path, doc_id=None):
     print(f"Total chunks stored: {total_chunks}")
 
     return total_chunks
+
+
+def ingest_text(text, doc_id):
+    """Store pasted text or a web page. It counts as page 1."""
+    total = 0
+    for chunk in chunk_text(text.strip()):
+        store_chunk(chunk=chunk, embedding=generate_embedding(chunk), doc_id=doc_id, page=1)
+        total += 1
+    return total
