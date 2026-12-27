@@ -1,5 +1,10 @@
+.git
 .venv
+.venv-linux
 **/__pycache__
 chroma_db
 backend/uploads
 backend/tutor.db
+frontend/node_modules
+frontend/dist
+**/*.local

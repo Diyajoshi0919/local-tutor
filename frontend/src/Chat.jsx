@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { SendHorizontal, History, Plus, Trash2 } from 'lucide-react'
-import { askQuestion } from './api'
+import { askQuestion, chatOpen, clearChat, createChat } from './api'
 
 const styles = [
   { id: 'simple', label: 'Explain simply' },
@@ -8,35 +8,73 @@ const styles = [
   { id: 'exam', label: 'Exam style' },
 ]
 
-export default function Chat({ messages, setMessages, chats, chatId, onOpen, onNew }) {
+const WELCOME = 'Hi! Ask me anything from your notes.'
+
+export default function Chat({ chats, chatId, loadError, setMessages, onOpen }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [style, setStyle] = useState('simple')
   const [open, setOpen] = useState(false)
-  const add = (message) => setMessages((old) => [...old, message])
+  const [error, setError] = useState('')
+  const [reading, setReading] = useState('')
+
+  useEffect(() => {
+    chatOpen()
+    const timer = setInterval(() => { if (!document.hidden) chatOpen() }, 30000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const messages = chats.find((c) => c.id === chatId)?.messages ?? []
 
   async function handleSend(e) {
     e.preventDefault()
     const question = text.trim()
     if (!question || busy) return
+    setBusy(true)
+    setError('')
+    setReading('')
+    let id = chatId
+    try {
+      if (id === null) {
+        id = (await createChat()).id
+        onOpen(id)
+      }
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+      return
+    }
+    const add = (message) => setMessages(id, (old) => [...old, message])
     add({ mine: true, text: question })
     setText('')
-    setBusy(true)
     try {
-      const data = await askQuestion(question, style)
-      const id = Date.now()
-      add({ id, text: '' })
-      const words = data.answer.split(' ')
-      for (let i = 1; i <= words.length; i++) {
-        const part = words.slice(0, i).join(' ')
-        const sources = i === words.length ? data.sources : undefined
-        setMessages((old) => old.map((m) => (m.id === id ? { ...m, text: part, sources } : m)))
-        await new Promise((done) => setTimeout(done, 80))
-      }
-    } catch {
-      add({ text: 'I could not reach the server. Please try again.' })
+      const key = Date.now()
+      let answer = ''
+      const show = (sources) => setMessages(id, (old) => [
+        ...old.filter((m) => m.key !== key),
+        { key, text: answer.trimStart(), sources },
+      ])
+      const sources = await askQuestion(question, style, id, (text) => {
+        answer += text
+        show()
+      }, setReading)
+      show(sources)
+    } catch (err) {
+      add({ text: err.message })
     }
     setBusy(false)
+  }
+
+  async function handleClear() {
+    if (chatId === null) return
+    if (!window.confirm('Delete this chat? Its questions are also removed from your history.')) return
+    setError('')
+    try {
+      await clearChat(chatId)
+      setMessages(chatId, () => [])
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   return (
@@ -47,10 +85,10 @@ export default function Chat({ messages, setMessages, chats, chatId, onOpen, onN
         <button onClick={() => setOpen(!open)} aria-label="Chat history" className="rounded-full p-2 text-gray-600 hover:bg-white">
           <History size={20} />
         </button>
-        <button onClick={() => setMessages([{ text: 'Hi! Ask me anything from your notes.' }])} disabled={busy} aria-label="Clear chat" className="rounded-full p-2 text-gray-600 hover:bg-white disabled:opacity-50">
+        <button onClick={handleClear} disabled={busy} aria-label="Clear chat" className="rounded-full p-2 text-gray-600 hover:bg-white disabled:opacity-50">
           <Trash2 size={20} />
         </button>
-        <button onClick={() => { onNew(); setOpen(false) }} disabled={busy} aria-label="New chat" className="flex items-center gap-1 rounded-full bg-violet-600 p-2 text-sm text-white disabled:opacity-50 sm:px-4">
+        <button onClick={() => { onOpen(null); setOpen(false) }} disabled={busy} aria-label="New chat" className="flex items-center gap-1 rounded-full bg-violet-600 p-2 text-sm text-white disabled:opacity-50 sm:px-4">
           <Plus size={18} /> <span className="hidden sm:inline">New chat</span>
         </button>
       </div>
@@ -58,6 +96,7 @@ export default function Chat({ messages, setMessages, chats, chatId, onOpen, onN
       {/* Chat history list */}
       {open && (
         <div className="mt-2 max-h-48 overflow-y-auto rounded-2xl bg-white p-2 shadow-lg">
+          {chats.length === 0 && <p className="px-3 py-2 text-sm text-gray-500">No saved chats yet.</p>}
           {chats.map((c) => (
             <button key={c.id} onClick={() => { onOpen(c.id); setOpen(false) }} disabled={busy} className={`block w-full truncate rounded-xl px-3 py-2 text-left text-sm ${c.id === chatId ? 'bg-violet-100 text-violet-800' : 'hover:bg-violet-50'}`}>
               {c.messages.find((m) => m.mine)?.text || 'New chat'}
@@ -68,8 +107,9 @@ export default function Chat({ messages, setMessages, chats, chatId, onOpen, onN
 
       {/* Messages */}
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto py-4">
+        {messages.length === 0 && <div className="w-fit max-w-[85%] rounded-2xl bg-white p-3">{WELCOME}</div>}
         {messages.map((m, i) => (
-          <div key={i} className={`w-fit max-w-[85%] rounded-2xl p-3 wrap-anywhere md:max-w-[80%] ${m.mine ? 'ml-auto bg-violet-200' : 'bg-white'}`}>
+          <div key={i} className={`w-fit max-w-[85%] rounded-2xl p-3 whitespace-pre-wrap wrap-anywhere md:max-w-[80%] ${m.mine ? 'ml-auto bg-violet-200' : 'bg-white'}`}>
             {m.text}
             {m.sources?.map((s, n) => (
               <details key={n} className="mt-2 text-xs">
@@ -79,7 +119,8 @@ export default function Chat({ messages, setMessages, chats, chatId, onOpen, onN
             ))}
           </div>
         ))}
-        {busy && messages.at(-1).mine && <p className="text-sm text-gray-500">Thinking...</p>}
+        {busy && messages.at(-1)?.mine && <p className="text-sm text-gray-500">{reading ? `Reading ${reading}...` : 'Searching your notes...'}</p>}
+        {(error || (loadError && messages.length === 0)) && <p className="text-sm text-red-600">{error || loadError}</p>}
       </div>
 
       {/* Tutor styles */}

@@ -9,7 +9,8 @@ def generate_embedding(text):
 
     response = client.embeddings(
         model="nomic-embed-text",
-        prompt=text
+        prompt=text,
+        keep_alive="30m"
     )
 
     return response["embedding"]

@@ -1,4 +1,6 @@
 
+import uuid
+
 import chromadb
 
 # Create a persistent database
@@ -11,7 +13,7 @@ collection = client.get_or_create_collection(
 
 def store_chunk(chunk, embedding, doc_id, page):
     collection.add(
-        ids=[f"{doc_id}_{page}_{collection.count()}"],
+        ids=[f"{doc_id}_{page}_{uuid.uuid4().hex[:12]}"],
         documents=[chunk],
         embeddings=[embedding],
         metadatas=[{
@@ -19,5 +21,8 @@ def store_chunk(chunk, embedding, doc_id, page):
             "page": page
         }]
     )
+
+def delete_document(doc_id):
+    collection.delete(where={"doc_id": doc_id})
 
 print("ChromaDB initialized!")

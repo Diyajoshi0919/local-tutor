@@ -1,29 +1,28 @@
 """Syllabus, practice, progress and revision routes."""
-import json
 import logging
 from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlmodel import Session, select
+from sqlmodel import Session, delete, select
 
-from backend import ai__client
+from backend import ai__client, worker
+from backend.auth import current_user
 from backend.database import get_session
-from backend.models import Card, Grade, Syllabus
+from backend.models import Card, Document, Grade, PracticeQuestion, Topic, User
 
 router = APIRouter()
 log = logging.getLogger("uvicorn.error")
 
 
-class Unit(BaseModel):
+class NewTopic(BaseModel):
+    doc_id: str
     name: str
-    topics: list[str]
 
 
 class GradeRequest(BaseModel):
-    topic: str
-    question: str | None = None
+    question_id: int
     answer: str
 
 
@@ -31,84 +30,150 @@ class Review(BaseModel):
     rating: Literal["again", "good", "easy"]
 
 
-def read_syllabus(session: Session) -> list[dict]:
-    row = session.get(Syllabus, 1)
-    return json.loads(row.data) if row else []
+def get_topic(topic_id: int, user: User, session: Session) -> Topic:
+    topic = session.get(Topic, topic_id)
+    if not topic or topic.user_id != user.id:
+        raise HTTPException(404, "Topic not found")
+    return topic
 
 
-@router.get("/syllabus", response_model=list[Unit])
-def get_syllabus(session: Session = Depends(get_session)):
-    return read_syllabus(session)
+def remove_topic(topic: Topic, session: Session) -> None:
+    """Remove a topic with its questions and cards. Old answers stay in the history."""
+    # The topic goes first: from then on, the worker cannot add a question to it
+    session.exec(delete(Topic).where(Topic.id == topic.id))
+    for table in (PracticeQuestion, Card):
+        session.exec(delete(table).where(table.topic_id == topic.id))
+    for grade in session.exec(select(Grade).where(Grade.topic_id == topic.id)).all():
+        grade.topic_id = grade.question_id = None
+        session.add(grade)
 
 
-@router.put("/syllabus", response_model=list[Unit])
-def put_syllabus(units: list[Unit], session: Session = Depends(get_session)):
-    row = session.get(Syllabus, 1) or Syllabus()
-    row.data = json.dumps([u.model_dump() for u in units])
-    session.add(row)
+@router.get("/syllabus")
+def get_syllabus(user: User = Depends(current_user), session: Session = Depends(get_session)):
+    """One unit for each document, with the topics found in it."""
+    topics: dict[str, list[dict]] = {}
+    for t in session.exec(select(Topic).where(Topic.user_id == user.id).order_by(Topic.id)).all():
+        topics.setdefault(t.doc_id, []).append({"id": t.id, "name": t.name})
+    docs = session.exec(select(Document).where(Document.user_id == user.id).order_by(Document.created_at.desc())).all()
+    return [{"doc_id": d.id, "name": d.filename, "status": d.status, "topics": topics.get(d.id, [])} for d in docs]
+
+
+@router.post("/topics")
+def add_topic(body: NewTopic, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    name = " ".join(body.name.split())[:80]
+    doc = session.get(Document, body.doc_id)
+    if not doc or doc.user_id != user.id:
+        raise HTTPException(404, "Document not found")
+    if not name:
+        raise HTTPException(400, "Topic is empty")
+    topic = Topic(user_id=user.id, doc_id=doc.id, name=name)
+    session.add(topic)
     session.commit()
-    return units
+    session.refresh(topic)
+    worker.wake()
+    return {"id": topic.id, "name": topic.name}
+
+
+@router.delete("/topics/{topic_id}")
+def delete_topic(topic_id: int, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    remove_topic(get_topic(topic_id, user, session), session)
+    session.commit()
+    return {"ok": True}
+
+
+def unanswered(user: User, session: Session) -> list[PracticeQuestion]:
+    done = select(Grade.question_id).where(Grade.user_id == user.id, Grade.question_id != None)  # noqa: E711
+    return session.exec(
+        select(PracticeQuestion).join(Topic, Topic.id == PracticeQuestion.topic_id)
+        .where(PracticeQuestion.user_id == user.id, PracticeQuestion.id.not_in(done))
+        .order_by(PracticeQuestion.topic_id, PracticeQuestion.id)
+    ).all()
 
 
 @router.get("/question")
-def question(topic: str):
-    if ai__client.make_question:
-        try:
-            return ai__client.make_question(topic)
-        except Exception:
-            log.exception("make_question failed")
-            raise HTTPException(500, "Could not make a question. Is Ollama running?")
-    return {"question": f"Explain {topic} in your own words.",
-            "hint": "Start with what it is, then give one example."}
+def question(topic_id: int | None = None, new: bool = False,
+             user: User = Depends(current_user), session: Session = Depends(get_session)):
+    """A prepared question when there is one, which is quick. Otherwise one is written now.
+    With no topic, this gives the next prepared question, or null."""
+    if topic_id is None:
+        ready = unanswered(user, session)
+        if not ready:
+            return None
+        found, topic = ready[0], session.get(Topic, ready[0].topic_id)
+    else:
+        topic = get_topic(topic_id, user, session)
+        doc = session.get(Document, topic.doc_id)
+        if doc.status in ("new", "reading"):
+            raise HTTPException(409, "This PDF is still being read. Try again in about half a minute.")
+        earlier = session.exec(select(PracticeQuestion).where(PracticeQuestion.topic_id == topic.id)
+                               .order_by(PracticeQuestion.id)).all()
+        fresh = [q for q in unanswered(user, session) if q.topic_id == topic.id]
+        if earlier and not new:
+            found = fresh[0] if fresh else earlier[-1]
+        else:
+            try:
+                made = ai__client.make_question(topic.name, topic.doc_id, [q.question for q in earlier[-3:]])
+            except Exception:
+                log.exception("make_question failed")
+                raise HTTPException(500, "Could not make a question. Is Ollama running?")
+            found = worker.save_question(topic, made, session)
+            if not found:
+                raise HTTPException(404, "This topic was removed")
+    doc = session.get(Document, topic.doc_id)
+    return {"id": found.id, "topic_id": topic.id, "topic": topic.name, "file": doc.filename if doc else "",
+            "question": found.question, "hint": found.hint}
 
 
 @router.post("/grade")
-def grade(body: GradeRequest, session: Session = Depends(get_session)):
-    if not body.answer.strip():
+def grade(body: GradeRequest, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    answer = body.answer.strip()
+    if not answer:
         raise HTTPException(400, "Answer is empty")
-    if not ai__client.grade_answer:
-        raise HTTPException(503, "Grading is not ready yet")  # never invent a score
-    asked = body.question or f"Explain {body.topic} in your own words."
+    asked = session.get(PracticeQuestion, body.question_id)
+    if not asked or asked.user_id != user.id:
+        raise HTTPException(404, "Question not found")
+    topic = get_topic(asked.topic_id, user, session)
     try:
-        result = ai__client.grade_answer(body.topic, asked, body.answer)
+        result = ai__client.grade_answer(asked.question, asked.answer, answer)
         score = max(0, min(100, int(result["score"])))
         feedback = str(result["feedback"])
     except Exception:
         log.exception("grade_answer failed")
         raise HTTPException(500, "Could not check your answer. Is Ollama running?")
-    session.add(Grade(topic=body.topic, score=score))
+    session.add(Grade(user_id=user.id, topic_id=topic.id, question_id=asked.id, topic=topic.name,
+                      question=asked.question, answer=answer, feedback=feedback, score=score))
     session.commit()
-    return {"score": score, "feedback": feedback}
+    return {"score": score, "feedback": feedback, "correct": asked.answer}
 
 
-def progress_list(session: Session) -> list[dict]:
-    """Average score for each syllabus unit (or the topic, if it has no unit)."""
-    unit_of = {t: u["name"] for u in read_syllabus(session) for t in u["topics"]}
-    scores: dict[str, list[int]] = {}
-    for g in session.exec(select(Grade)).all():
-        scores.setdefault(unit_of.get(g.topic, g.topic), []).append(g.score)
-    return [{"name": name, "score": round(sum(s) / len(s))} for name, s in scores.items()]
+def progress_list(user: User, session: Session) -> list[dict]:
+    """Average score for each topic that is still in the syllabus."""
+    scores: dict[int, list[int]] = {}
+    for g in session.exec(select(Grade).where(Grade.user_id == user.id, Grade.topic_id != None)).all():  # noqa: E711
+        scores.setdefault(g.topic_id, []).append(g.score)
+    names = {t.id: t.name for t in session.exec(select(Topic).where(Topic.user_id == user.id)).all()}
+    return [{"topic_id": i, "name": names[i], "score": round(sum(s) / len(s))} for i, s in scores.items() if i in names]
 
 
 @router.get("/progress")
-def progress(session: Session = Depends(get_session)):
-    return progress_list(session)
+def progress(user: User = Depends(current_user), session: Session = Depends(get_session)):
+    return progress_list(user, session)
 
 
 @router.get("/today")
-def today(session: Session = Depends(get_session)):
-    due = session.exec(select(Card).where(Card.due <= date.today())).all()
-    scores = progress_list(session)
+def today(user: User = Depends(current_user), session: Session = Depends(get_session)):
+    due = session.exec(select(Card).where(Card.user_id == user.id, Card.due <= date.today())).all()
+    scores = progress_list(user, session)
     return {
-        "questions": 1 if any(u["topics"] for u in read_syllabus(session)) else 0,
+        "questions": len(unanswered(user, session)),
         "cards_due": len(due),
         "weakest": min(scores, key=lambda s: s["score"]) if scores else None,
     }
 
 
 @router.get("/cards")
-def cards(session: Session = Depends(get_session)):
-    rows = session.exec(select(Card).order_by(Card.due, Card.id)).all()
+def cards(user: User = Depends(current_user), session: Session = Depends(get_session)):
+    rows = session.exec(select(Card).where(Card.user_id == user.id).order_by(Card.due, Card.id)).all()
     return [{"id": c.id, "q": c.q, "a": c.a, "due": c.due.isoformat()} for c in rows]
 
 
@@ -131,9 +196,9 @@ def sm2(card: Card, rating: str) -> None:
 
 
 @router.post("/cards/{card_id}/review")
-def review(card_id: int, body: Review, session: Session = Depends(get_session)):
+def review(card_id: int, body: Review, user: User = Depends(current_user), session: Session = Depends(get_session)):
     card = session.get(Card, card_id)
-    if not card:
+    if not card or card.user_id != user.id:
         raise HTTPException(404, "Card not found")
     sm2(card, body.rating)
     session.add(card)

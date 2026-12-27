@@ -1,15 +1,17 @@
-# Ollama runs on your laptop; the backend runs in Docker.
+# Start everything with:  docker compose up --build
+# Then open http://localhost:8080. Ollama runs on your laptop, outside Docker.
 services:
-  backend:
+  tutor:
     build: .
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8080:8000" # only this laptop can open it
     environment:
       OLLAMA_HOST: http://host.docker.internal:11434
+      TUTOR_MODEL: ${TUTOR_MODEL:-llama3.2}
       TUTOR_DATA_DIR: /data
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    volumes:
+    volumes: # accounts, PDFs and notes stay here when the container is rebuilt
       - tutor-data:/data
       - tutor-chroma:/app/chroma_db
 volumes:
