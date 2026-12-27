@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart
+sqlmodel
+pytest
+httpx
+ollama
+pypdf
+chromadb
