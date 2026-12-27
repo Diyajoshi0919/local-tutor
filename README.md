@@ -1,34 +1,28 @@
 # Local Tutor
 
-[![tests](https://github.com/Diyajoshi0919/local-tutor/actions/workflows/tests.yml/badge.svg)](https://github.com/Diyajoshi0919/local-tutor/actions/workflows/tests.yml)
+A study app that runs on your own laptop. You upload a PDF of your notes, and it makes a syllabus, practice questions and flashcards from it. You can also ask it questions, and it tells you which page the answer came from.
 
-An AI study tutor that turns your PDFs into a syllabus, practice questions and flashcards, and answers questions from them with page references. The AI runs on your own computer with [Ollama](https://ollama.com), so your notes never leave it.
+It uses Ollama to run the AI model locally, so there are no API keys and your notes stay on your laptop.
 
-![Chat explaining deadlocks from an attached PDF, with page references](docs/screenshots/chat.png)
+![Chat](docs/screenshots/chat.png)
 
-## Features
+## What it does
 
-- **Ask your notes:** answers come only from your PDFs, with the page they came from. Pick a style: simple, hints only, or exam.
-- **Automatic syllabus:** topics are read from the PDF's bookmarks and headings. The AI is asked only when there are none.
-- **Practice:** a question for each topic, with a hint, a score, feedback and the correct answer.
-- **Revision:** flashcards scheduled with the SM-2 spaced repetition method, and a history of everything you asked or answered.
-- **Progress:** average score for each topic, and what to revise next.
-- **Accounts:** each student has their own PDFs, chats and scores.
-- **More than PDFs:** paste text or a link to a web page.
+- Finds the topics in your PDF and makes a syllabus
+- Gives you a practice question for each topic and scores your answer
+- Answers questions from your notes
+- Makes flashcards and tells you when to revise them
+- Shows your weakest topic
+- Saves your PDFs, chats and scores in your account
 
-## Screenshots
-
-| Home | Syllabus made from a PDF |
+| | |
 |---|---|
-| ![Home screen with an attached PDF and today's tasks](docs/screenshots/home.png) | ![Topics found in an operating systems PDF](docs/screenshots/syllabus.png) |
+| ![Home](docs/screenshots/home.png) | ![Syllabus](docs/screenshots/syllabus.png) |
+| ![Practice](docs/screenshots/practice.png) | ![Revision](docs/screenshots/revision.png) |
 
-| Practice | Revision |
-|---|---|
-| ![Practice question from the PDF with an answer box](docs/screenshots/practice.png) | ![Flashcard with its revision schedule](docs/screenshots/revision.png) |
+## How to run it
 
-## Quick start with Docker
-
-You need [Docker](https://docs.docker.com/get-docker/) and [Ollama](https://ollama.com/download), both running.
+Install [Docker](https://docs.docker.com/get-docker/) and [Ollama](https://ollama.com/download), and keep both running. Then:
 
 ```bash
 git clone https://github.com/Diyajoshi0919/local-tutor.git
@@ -40,60 +34,22 @@ docker compose up --build
 
 Open http://localhost:8080 and create an account. The first build takes a few minutes.
 
-`Ctrl+C` stops it and keeps your data. `docker compose down -v` also deletes all accounts and PDFs.
+If you use Linux without Docker Desktop, start Ollama with `OLLAMA_HOST=0.0.0.0` so that Docker can reach it. Block port 11434 in your firewall, because this also opens it to your network.
 
-> **Linux without Docker Desktop:** Ollama must accept connections from containers. Start it with `OLLAMA_HOST=0.0.0.0`, and block port 11434 from the network with a firewall.
+## Running without Docker
 
-## How it works
+You need Python 3.12, Node 22 and Ollama with the two models above.
 
-```mermaid
-flowchart LR
-    A[PDF, text or link] --> B[Find topics<br/>from headings]
-    A --> C[Split into chunks]
-    C --> D[Embeddings<br/>nomic-embed-text]
-    D --> E[(ChromaDB)]
-    B --> F[Syllabus]
-    F --> G[Practice questions<br/>and flashcards]
-    E --> G
-    Q[Your question] --> H[Find the 2 closest chunks]
-    E --> H
-    H --> I[llama3.2 writes<br/>the answer]
-    I --> J[Answer with<br/>page references]
-```
-
-This is retrieval-augmented generation (RAG): the model is given the most relevant parts of your notes and told to answer only from them.
-
-**Making it usable without a graphics card.** On an 8-core laptop, reading the prompt takes longer than writing the answer. So the app:
-
-- sends only the two most relevant chunks, with duplicates removed
-- shows the answer word by word while it is written
-- prepares practice questions in the background, and holds that work while a student is chatting
-
-With this, answers start in about 10 seconds on our test laptop (8-core ARM, no GPU). Before, they took about a minute.
-
-## Tech stack
-
-| Part | Built with |
-|---|---|
-| Frontend | React 19, Vite, Tailwind CSS |
-| Backend | FastAPI, SQLModel, SQLite |
-| AI | Ollama (`llama3.2`, `nomic-embed-text`), ChromaDB, pypdf |
-| Running and testing | Docker, pytest, GitHub Actions |
-
-## Development setup
-
-You need Python 3.12, Node.js 22.12 or newer, and Ollama with both models (see above).
-
-**Backend**, from the project folder:
+Backend:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+source .venv/bin/activate    # on Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn backend.main:app --reload
 ```
 
-**Frontend**, in a second terminal:
+Frontend, in another terminal:
 
 ```bash
 cd frontend
@@ -101,54 +57,50 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The API docs are at http://localhost:8000/docs.
+Open http://localhost:5173.
 
-**Tests** use fake AI answers, so they do not need Ollama:
+To run the tests: `python -m pytest`
+
+## How it works
+
+```mermaid
+flowchart TD
+    A[Upload PDF] --> B[Find topics]
+    A --> C[Split into pieces and save in ChromaDB]
+    B --> D[Syllabus]
+    D --> E[Practice questions and flashcards]
+    C --> E
+    Q[Ask a question] --> F[Find the closest pieces]
+    C --> F
+    F --> G[Llama 3.2 writes the answer]
+    G --> H[Answer with page numbers]
+```
+
+1. The PDF is split into small pieces, and each piece is stored in ChromaDB as an embedding.
+2. When you ask something, we find the two pieces closest to your question.
+3. Those pieces and your question go to Llama 3.2, which answers using only them.
+
+The hard part was speed. It runs without a GPU, and at first an answer took about a minute. Now it starts in about 10 seconds, because we send less text to the model, show the answer while it is being written, and pause the background work during a chat.
+
+If it is still slow for you, try the smaller model. It is faster but makes more mistakes:
 
 ```bash
-python -m pytest
+ollama pull llama3.2:1b
+TUTOR_MODEL=llama3.2:1b docker compose up
 ```
 
-## Settings
+## Built with
 
-All are optional environment variables, set before starting the backend.
+React, Tailwind CSS, FastAPI, SQLite, ChromaDB, Ollama and Docker
 
-| Variable | What it does | Default |
-|---|---|---|
-| `TUTOR_MODEL` | Ollama model that writes answers. `llama3.2:1b` is smaller and faster, but less accurate. | `llama3.2` |
-| `TUTOR_THREADS` | Processor cores Ollama uses | all on ARM, Ollama's choice elsewhere |
-| `TUTOR_DATA_DIR` | Folder for the database and PDFs | `backend/` |
-| `OLLAMA_HOST` | Address of Ollama | `http://127.0.0.1:11434` |
-| `TUTOR_FAKE_AI=1` | Fake answers, to work on screens without Ollama | off |
+## Known issues
 
-`docker-compose.yml` passes on `TUTOR_MODEL` and sets the data folder and Ollama address itself.
-
-## Project structure
-
-```
-ai/                  RAG pipeline, topic finding, questions and grading
-backend/
-  main.py            uploads, chat and history
-  study.py           syllabus, practice, progress and flashcards
-  auth.py            accounts and login
-  worker.py          background work: reads PDFs, prepares questions
-  website.py         serves the website and API together, for Docker
-  test__api.py       tests
-frontend/src/        one file for each screen; api.js has every request
-```
-
-[frontend/README.md](frontend/README.md) lists which file to edit for common changes.
-
-## Limitations
-
-- Scanned PDFs do not work, because their pages are images without text.
-- Scores and answers come from a small model and can be wrong. Check them against your notes.
-- It is made for use on your own computer. Before putting it online, it needs HTTPS, a limit on login attempts and a password reset.
+- Scanned PDFs don't work, only ones with real text
+- The model is small, so answers and scores are sometimes wrong
+- There is no password reset yet
 
 ## Team
 
-| | Main area |
-|---|---|
-| [@Diyajoshi0919](https://github.com/Diyajoshi0919) | AI pipeline and integration |
-| [@harshita485](https://github.com/harshita485) | Backend |
-| [@SakshiKhakhal05](https://github.com/SakshiKhakhal05) | Frontend |
+- [Diya](https://github.com/Diyajoshi0919): AI and integration
+- [Harshita](https://github.com/harshita485): backend
+- [Sakshi](https://github.com/SakshiKhakhal05): frontend
