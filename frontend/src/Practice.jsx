@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getNextQuestion, getQuestion, gradeAnswer } from './api'
-
+import { LoaderCircle } from 'lucide-react'
 export default function Practice({ topicId, onGo }) {
   const [current, setCurrent] = useState(null) // the reply from GET /question
   const [status, setStatus] = useState('Getting a question...')
@@ -91,7 +91,12 @@ export default function Practice({ topicId, onGo }) {
         </div>
       )}
 
-      {message && <p className="text-gray-600">{message}</p>}
+     {message && (
+  <div role="status" className="flex items-center gap-3 rounded-2xl border border-violet-200 bg-white p-4 text-violet-700">
+    {busy && <LoaderCircle size={20} className="shrink-0 animate-spin" />}
+    <span>{message}</span>
+  </div>
+)}
       {result && (
         <div className="space-y-2 rounded-3xl bg-green-50 p-5">
           <p className="font-semibold">Score: {result.score}/100</p>
