@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { SendHorizontal, History, Plus, Trash2 } from 'lucide-react'
+import { SendHorizontal, History, Plus, Trash2, LoaderCircle } from 'lucide-react'
 import { askQuestion, chatOpen, clearChat, createChat } from './api'
 
 const styles = [
@@ -119,7 +119,12 @@ export default function Chat({ chats, chatId, loadError, setMessages, onOpen }) 
             ))}
           </div>
         ))}
-        {busy && messages.at(-1)?.mine && <p className="text-sm text-gray-500">{reading ? `Reading ${reading}...` : 'Searching your notes...'}</p>}
+        {busy && messages.at(-1)?.mine && (
+  <div role="status" className="flex w-fit max-w-[85%] items-center gap-3 rounded-2xl border border-violet-200 bg-white p-3 text-sm text-violet-700">
+    <LoaderCircle size={18} className="shrink-0 animate-spin" />
+    <span className="wrap-anywhere">{reading ? `Reading ${reading}...` : 'Searching your notes...'}</span>
+  </div>
+)}
         {(error || (loadError && messages.length === 0)) && <p className="text-sm text-red-600">{error || loadError}</p>}
       </div>
 
