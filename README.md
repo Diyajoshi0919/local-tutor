@@ -97,7 +97,6 @@ React, Tailwind CSS, FastAPI, SQLite, ChromaDB, Ollama and Docker
 
 - Scanned PDFs don't work, only ones with real text
 - The model is small, so answers and scores are sometimes wrong
-- There is no password reset yet
 
 ## Team
 
