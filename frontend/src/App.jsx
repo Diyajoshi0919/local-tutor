@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { House, BookOpen, ListChecks, MessageCircle, ChartColumn, CalendarDays, GraduationCap } from 'lucide-react'
+import { House, BookOpen, ListChecks, MessageCircle, ChartColumn, CalendarDays, GraduationCap, LogOut } from 'lucide-react'
 import Login from './Login'
 import Upload from './Upload'
 import Chat from './Chat'
@@ -89,6 +89,9 @@ function Tutor({ user, onLogOut }) {
             <Icon size={20} /> {label}
           </button>
         ))}
+        <button onClick={onLogOut} className="hidden items-center gap-3 rounded-2xl px-4 py-2 text-gray-600 hover:bg-violet-50 hover:text-violet-700 md:mt-auto md:flex">
+          <LogOut size={20} /> Log out
+        </button>
       </nav>
 
       <div className="mx-auto flex min-h-0 w-full min-w-0 max-w-4xl flex-1 flex-col">
